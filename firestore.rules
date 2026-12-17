@@ -1,0 +1,152 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSimulationMode(mode) {
+      return mode in ['KINEMATIC', 'PRIOR_PHYSICS', 'SIMS_STYLIZED'];
+    }
+
+    function isValidMotionStyle(style) {
+      return style in ['HEROIC', 'CAUTIOUS', 'HURRIED', 'EXHAUSTED', 'STEALTH'];
+    }
+
+    function isValidActionType(actionType) {
+      return actionType in ['INSPECT_RELIC', 'CONVERSE_NPC', 'SIT_REFLECT', 'PATROL_ROOM'];
+    }
+
+    function isValidFilterStyle(filterStyle) {
+      return filterStyle in ['PLOTTER_1973', 'NOIR_MANOR', 'SIMS_WIREFRAME', 'WARM_RPG'];
+    }
+
+    function isValidRpgCampaign(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'title', 'activeLocation', 'tick', 'resolve', 'suspicion',
+               'cluesFound', 'selectedNodeId', 'learnedMetaRules', 'triples', 'rules',
+               'storyLog', 'visualBible', 'simulationMode', 'simulationStyle',
+               'activeActionType', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'title', 'activeLocation', 'tick', 'resolve', 'suspicion',
+               'cluesFound', 'selectedNodeId', 'learnedMetaRules', 'triples', 'rules',
+               'storyLog', 'visualBible', 'simulationMode', 'simulationStyle',
+               'activeActionType', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.activeLocation is string && data.activeLocation.size() >= 1 && data.activeLocation.size() <= 60 &&
+             data.tick is int && data.tick >= 0 && data.tick <= 100000 &&
+             data.resolve is int && data.resolve >= 0 && data.resolve <= 100 &&
+             data.suspicion is int && data.suspicion >= 0 && data.suspicion <= 100 &&
+             data.cluesFound is int && data.cluesFound >= 0 && data.cluesFound <= 10000 &&
+             data.selectedNodeId is string && data.selectedNodeId.size() >= 1 && data.selectedNodeId.size() <= 64 &&
+             data.learnedMetaRules is list && data.learnedMetaRules.size() <= 25 &&
+             (data.learnedMetaRules.size() == 0 || data.learnedMetaRules[0] is string) &&
+             data.triples is list && data.triples.size() <= 60 &&
+             (data.triples.size() == 0 || data.triples[0] is map) &&
+             data.rules is list && data.rules.size() <= 25 &&
+             (data.rules.size() == 0 || data.rules[0] is map) &&
+             data.storyLog is list && data.storyLog.size() <= 40 &&
+             (data.storyLog.size() == 0 || data.storyLog[0] is map) &&
+             data.visualBible is list && data.visualBible.size() <= 16 &&
+             (data.visualBible.size() == 0 || data.visualBible[0] is map) &&
+             data.simulationMode is string && isValidSimulationMode(data.simulationMode) &&
+             data.simulationStyle is string && isValidMotionStyle(data.simulationStyle) &&
+             data.activeActionType is string && isValidActionType(data.activeActionType) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProceduralShot(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'shotId', 'title', 'caption', 'tick',
+               'filterStyle', 'tripleTag', 'compiledPromptSpec', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'shotId', 'title', 'caption', 'tick',
+               'filterStyle', 'tripleTag', 'compiledPromptSpec', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == userId &&
+             data.shotId is string && data.shotId.size() >= 1 && data.shotId.size() <= 40 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.caption is string && data.caption.size() >= 1 && data.caption.size() <= 160 &&
+             data.tick is int && data.tick >= 0 && data.tick <= 100000 &&
+             data.filterStyle is string && isValidFilterStyle(data.filterStyle) &&
+             data.tripleTag is string && data.tripleTag.size() >= 1 && data.tripleTag.size() <= 200 &&
+             data.compiledPromptSpec is string && data.compiledPromptSpec.size() >= 1 && data.compiledPromptSpec.size() <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/campaigns/{campaignId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(campaignId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(campaignId) &&
+                       isValidRpgCampaign(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(campaignId) &&
+                       isValidRpgCampaign(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'activeLocation', 'tick', 'resolve', 'suspicion',
+                         'cluesFound', 'selectedNodeId', 'learnedMetaRules', 'triples',
+                         'rules', 'storyLog', 'visualBible', 'simulationMode',
+                         'simulationStyle', 'activeActionType', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(campaignId);
+
+      match /shots/{shotId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(campaignId) && isValidId(shotId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(campaignId) &&
+                         isValidId(shotId) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/campaigns/$(campaignId)) &&
+                         isValidProceduralShot(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(campaignId) &&
+                         isValidId(shotId) &&
+                         isValidProceduralShot(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'caption', 'filterStyle', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(campaignId) && isValidId(shotId);
+      }
+    }
+  }
+}

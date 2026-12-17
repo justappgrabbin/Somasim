@@ -1,0 +1,6 @@
+{
+  "name": "SIMS Lab",
+  "description": "Hybrid TR183 (Klein 1973) & SIMS (arXiv:2411.19921v2#S2) RPG Studio: Semantic-network storylines, meta-compiler code generation, and procedural interactive video & photo synthesis over an articulated physics mesh.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

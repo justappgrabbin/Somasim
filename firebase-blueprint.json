@@ -1,0 +1,180 @@
+{
+  "entities": {
+    "RpgCampaign": {
+      "title": "RpgCampaign",
+      "description": "Persisted procedural TR183 semantic-grammar RPG campaign state and SIMS visual direction.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching request.auth.uid."
+        },
+        "title": {
+          "type": "string",
+          "description": "Campaign title."
+        },
+        "activeLocation": {
+          "type": "string",
+          "description": "Current scene location node label."
+        },
+        "tick": {
+          "type": "integer",
+          "description": "Current TR183 simulation clock tick."
+        },
+        "resolve": {
+          "type": "integer",
+          "description": "Investigator resolve percentage (0-100)."
+        },
+        "suspicion": {
+          "type": "integer",
+          "description": "Manor suspicion percentage (0-100)."
+        },
+        "cluesFound": {
+          "type": "integer",
+          "description": "Number of decoded clues."
+        },
+        "selectedNodeId": {
+          "type": "string",
+          "description": "Currently focused semantic graph node ID."
+        },
+        "learnedMetaRules": {
+          "type": "array",
+          "description": "Meta-compiled rule identifiers learned during play (max 25)."
+        },
+        "triples": {
+          "type": "array",
+          "description": "Timestamped semantic network triples (max 60)."
+        },
+        "rules": {
+          "type": "array",
+          "description": "Active and auto-inferred stochastic grammar productions (max 25)."
+        },
+        "storyLog": {
+          "type": "array",
+          "description": "Recent compiled transformational prose entries (max 40)."
+        },
+        "visualBible": {
+          "type": "array",
+          "description": "Persistent Visual Bible continuity locks (max 16)."
+        },
+        "simulationMode": {
+          "type": "string",
+          "enum": ["KINEMATIC", "PRIOR_PHYSICS", "SIMS_STYLIZED"],
+          "description": "Active SIMS stage simulation paradigm."
+        },
+        "simulationStyle": {
+          "type": "string",
+          "enum": ["HEROIC", "CAUTIOUS", "HURRIED", "EXHAUSTED", "STEALTH"],
+          "description": "Active SIMS articulated motion style."
+        },
+        "activeActionType": {
+          "type": "string",
+          "enum": ["INSPECT_RELIC", "CONVERSE_NPC", "SIT_REFLECT", "PATROL_ROOM"],
+          "description": "Active FSM action anchor."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "activeLocation",
+        "tick",
+        "resolve",
+        "suspicion",
+        "cluesFound",
+        "selectedNodeId",
+        "learnedMetaRules",
+        "triples",
+        "rules",
+        "storyLog",
+        "visualBible",
+        "simulationMode",
+        "simulationStyle",
+        "activeActionType",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProceduralShot": {
+      "title": "ProceduralShot",
+      "description": "Continuity-grounded procedural visual shot metadata captured from a campaign beat.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching request.auth.uid."
+        },
+        "shotId": {
+          "type": "string",
+          "description": "Deterministic shot code (e.g. SHOT_T04)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Shot display title."
+        },
+        "caption": {
+          "type": "string",
+          "description": "Action beat and motion style summary."
+        },
+        "tick": {
+          "type": "integer",
+          "description": "Simulation tick at capture."
+        },
+        "filterStyle": {
+          "type": "string",
+          "enum": ["PLOTTER_1973", "NOIR_MANOR", "SIMS_WIREFRAME", "WARM_RPG"],
+          "description": "Procedural photo shader preset."
+        },
+        "tripleTag": {
+          "type": "string",
+          "description": "Semantic triple + bible lock tag."
+        },
+        "compiledPromptSpec": {
+          "type": "string",
+          "description": "Structured Visual Planner spec."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "shotId",
+        "title",
+        "caption",
+        "tick",
+        "filterStyle",
+        "tripleTag",
+        "compiledPromptSpec",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/RpgCampaign" },
+      "description": "User-owned procedural TR183 RPG campaigns with semantic triples, grammar rules, prose chronicle, and Visual Bible."
+    },
+    "/users/{userId}/campaigns/{campaignId}/shots/{shotId}": {
+      "schema": { "$ref": "#/entities/ProceduralShot" },
+      "description": "User-owned procedural visual shots captured within a campaign."
+    }
+  }
+}
